@@ -21,6 +21,7 @@ craft-pcap = { path = "crates/pcap" }
 craft-har = { path = "crates/har" }
 craft-xfdf = { path = "crates/xfdf" }
 craft-jsonc = { path = "crates/jsonc" }
+craft-jsonquery = { path = "crates/jsonquery" }
 craft-palette = { path = "crates/palette" }
 craft-publish = { path = "crates/publish" }
 craft-score = { path = "crates/score" }
@@ -353,6 +354,8 @@ serde_json = "1"
 clap = { version = "4", features = ["derive"] }
 rmcp = { version = "3.5", default-features = false, features = ["server", "macros", "transport-io"] }
 schemars = "1"
+serde_json_path = "0.7"
+json-patch = "4"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "sync", "io-util", "time"] }
 typeid = "1"
 proptest = "1.7"

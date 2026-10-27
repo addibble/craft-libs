@@ -289,6 +289,9 @@ See the [release notes](CHANGELOG.md) for included functionality and known limit
   lookup with fallback (`pt-br` → `pt` → English), plurals, language names, the system locale and
   a pseudo locale. The catalogs stay a fully optional build input; apps keep `tl!` and their
   language setting.
+- [`craft-jsonquery`](crates/jsonquery/README.md): a large JSON model read and changed a part at a
+  time, for agents: JSONPath queries (RFC 9535), JSON Patch (RFC 6902) and the model's schema read a
+  type at a time, with the matching MCP tool definitions. Pure, no I/O, wasm-safe.
 - [`craft-i18n-build`](crates/i18n-build/README.md): embeds the optional craft-i18n catalogs
   from an app's `build.rs` (`CRAFT_I18N_DIR`, `CRAFT_I18N_REQUIRED`) as the table `craft-i18n`
   reads, with each regional locale's parent and the app's own catalogs merged in. No
