@@ -86,9 +86,11 @@ macro_rules! every_instant_call {
         let d = Duration::from_millis(5);
         let now = $clock::Instant::now();
         let mut later = now + d;
+        // Arithmetic reads no clock, so it is exact on both: each compound form agrees with the plain
+        // one, checked after each step so a pair that cancels out can't pass.
         later += d;
+        assert_eq!(later, now + d + d);
         later -= d;
-        // Arithmetic reads no clock, so it is exact on both: the compound forms agree with the plain.
         assert_eq!(later, now + d);
         assert!(later - d == now && later > now);
         assert!(later - now == d && later.duration_since(now) == d && later.saturating_duration_since(now) == d);
@@ -102,10 +104,12 @@ macro_rules! every_instant_call {
 /// `every_instant_call`'s counterpart for `SystemTime` and `UNIX_EPOCH`.
 macro_rules! every_wall_call {
     ($clock:ident) => {{
+        // A whole number of 100 ns, Windows' `SystemTime` tick, so std's sums are exact there too.
         let d = Duration::from_millis(5);
         let start = $clock::SystemTime::now();
         let mut wall = start + d;
         wall += d;
+        assert_eq!(wall, start + d + d);
         wall -= d;
         assert_eq!(wall, start + d);
         assert_eq!($clock::SystemTime::UNIX_EPOCH, $clock::UNIX_EPOCH);
