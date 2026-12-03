@@ -3940,7 +3940,6 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
- "web-time",
  "windows",
  "wl-clipboard-rs",
  "x11rb",
