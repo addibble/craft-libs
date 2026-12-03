@@ -247,6 +247,14 @@ All crates share the workspace version. See [the versioning policy](docs/version
   found by identity, never by a guessed path. Their mob and source identities, and each subclip's track routing, are
   kept under the `"avid"` key of the item's `ext`. A master only a subclip uses goes in a "Referenced Sources" sub-bin.
   Sequences, effect templates, group clips and motion effects are reported, not imported. See the crate README.
+### The page's JavaScript is the binary's choice on wasm32
+
+- On `wasm32-unknown-unknown`, craft-i18n (the browser's languages and time zone through
+  sys-locale and chrono), craft-host and craft-platform (the page's clock through web-time) reach
+  JavaScript only with their new feature `js`, or the facade's `js`. craft-platform's `browser`
+  turns it on, and craft-ui does through it. A web app that uses neither turns on `craft/js`;
+  without it the system language is English, the local time zone UTC, and the clock
+  (`craft_host::time`, `craft_platform::clock`) stands still. Native and WASI builds are unchanged.
 
 ### craft-audio: waveform overviews saved to disk
 
