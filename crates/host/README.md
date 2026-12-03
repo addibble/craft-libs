@@ -26,12 +26,21 @@ Every service has a default, so a test writes `Host::builder(app).install(ctx)`:
 `queue::JobQueue` runs prioritised background work with one job per key on the host's `Jobs`.
 Stories and tests step it with `ManualJobs`, which keeps each job until `run_next` runs it.
 
+`time` is the clock the Craft crates read (`Instant`, `SystemTime`, `UNIX_EPOCH`): std's on native
+targets and WASI; on `wasm32-unknown-unknown` the page's (`web-time`) with feature `js`, which the
+binary turns on (craft-platform's `browser` turns it on too), and otherwise a clock that stands
+still, so a module for a host without JavaScript imports none. There an elapsed time is zero and a
+deadline ahead never arrives: code that must make progress counts its work instead of timing it.
+
 `Host::install_scoped` installs a host until the returned `HostScope` drops, then puts back the
 one installed before. A story swaps in a fake service this way for the time it draws.
 
 ## Boundaries
 
-- Depends on `craft-i18n`, `serde` and `toml` only. Implementations depend on this crate:
+- Depends on `craft-i18n`, `serde` and `toml` only, and with `js` on `wasm32-unknown-unknown`
+  on `web-time`. Implementations depend on this crate:
   `craft-settings` implements `SectionStore`, `craft-keymap` implements `Commands`.
 - Feature `ui` adds egui for `install` and `of`. It never depends on `craft-ui`.
+- Feature `js` gives `time` the page's clock and craft-i18n the browser's languages and time zone
+  on `wasm32-unknown-unknown` (craft-i18n's `js`); nothing changes on other targets.
 - A settings section is a serde struct saved as one TOML table under `Section::KEY`.
