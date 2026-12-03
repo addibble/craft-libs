@@ -20,6 +20,7 @@ craft = { workspace = true, features = ["ui", "color-ui", "draw", "imaging", "ke
 - `gpu-yuv` enables the GPU YUV provider through `craft::gpu_yuv`.
 - `ui` turns on `craft-ui` (`craft::ui`), re-exports `egui` (`craft::egui`, the egui the library is built with) and forwards `ui` to every enabled crate.
 - `screen-testing` implies `ui` and forwards to every enabled crate.
+- `js` forwards `js` to every enabled crate that has it (`craft-i18n`, `craft-host`, `craft-platform`): on `wasm32-unknown-unknown` they read the page's clock, languages and time zone through JavaScript. A browser app turns it on; a library leaves it to the binary, so a module built without it imports no JavaScript (its clock stands still, its language is English, its local time zone UTC).
 - Each crate feature is forwarded as `<crate>-<feature>` (`platform-appearance`, `text-find`, `ui-window-frame`).
 - A crate whose `ui` needs another family's `ui` turns that family's feature on (`draw` turns on `color-ui`).
 
