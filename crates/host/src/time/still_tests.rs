@@ -42,10 +42,24 @@ fn moved_instants_keep_their_distance() {
 }
 
 #[test]
+fn an_instant_earlier_than_now_is_earlier() {
+    // A clock that started long ago, as a running system's: "an hour ago" is before now, an hour
+    // from it, so a refresh last done then is due.
+    let hour = Duration::from_secs(3600);
+    let now = Instant::now();
+    let ago = now.checked_sub(hour).expect("an hour ago is on the clock");
+    assert!(ago < now);
+    assert_eq!(now - hour, ago);
+    assert_eq!(ago.elapsed(), hour);
+    assert_eq!(now.duration_since(ago), hour);
+}
+
+#[test]
 fn the_ends_of_the_range_refuse_or_saturate_without_a_panic() {
     let now = Instant::now();
-    assert_eq!(now.checked_sub(Duration::from_nanos(1)), None);
-    assert_eq!(now - Duration::from_secs(1), now);
+    let earliest = now - Duration::MAX;
+    assert_eq!(earliest.checked_sub(Duration::from_nanos(1)), None);
+    assert_eq!(earliest - Duration::from_secs(1), earliest);
     let far = now + Duration::MAX;
     assert_eq!(far.checked_add(Duration::from_nanos(1)), None);
     assert_eq!(far + Duration::from_secs(1), far);
@@ -63,4 +77,43 @@ fn a_wall_time_after_the_epoch_is_ahead_of_now() {
     assert_eq!(error.duration(), Duration::from_secs(60));
     assert!(!error.to_string().is_empty());
     assert_eq!(ahead.elapsed().map_err(|e| e.duration()), Err(Duration::from_secs(60)));
+}
+
+/// Each call on std's clock types the still clock must also answer, made on `$clock`'s types and
+/// held to the same relations, so code that builds natively also builds for wasm32 without `js`.
+macro_rules! every_call {
+    ($clock:ident) => {{
+        let d = Duration::from_millis(5);
+        let now = $clock::Instant::now();
+        let mut later = now + d;
+        later += d;
+        later -= d;
+        assert!(later - d <= now && later > now);
+        assert!(later - now >= d && later.duration_since(now) >= d && later.saturating_duration_since(now) >= d);
+        assert!(later.checked_duration_since(now).is_some() && later.checked_add(d).is_some() && later.checked_sub(d).is_some());
+        assert!((now - d).elapsed() >= d);
+        let mut wall = $clock::SystemTime::now() + d;
+        wall += d;
+        wall -= d;
+        assert_eq!($clock::SystemTime::UNIX_EPOCH, $clock::UNIX_EPOCH);
+        assert!(wall - d >= $clock::UNIX_EPOCH && wall.checked_add(d).is_some() && wall.checked_sub(d).is_some());
+        assert!(wall.duration_since($clock::UNIX_EPOCH).is_ok());
+        let error = $clock::UNIX_EPOCH.duration_since(wall + d).expect_err("later");
+        assert!(error.duration() >= d && !error.to_string().is_empty());
+        assert!((wall + Duration::from_secs(3600)).elapsed().is_err(), "an hour ahead is not past");
+    }};
+}
+
+mod standard {
+    pub use std::time::{Instant, SystemTime, UNIX_EPOCH};
+}
+
+mod still_clock {
+    pub use super::super::still::{Instant, SystemTime, UNIX_EPOCH};
+}
+
+#[test]
+fn the_still_clock_answers_every_call_std_does() {
+    every_call!(standard);
+    every_call!(still_clock);
 }
