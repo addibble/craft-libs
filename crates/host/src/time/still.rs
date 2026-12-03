@@ -7,14 +7,18 @@ use std::time::Duration;
 
 /// A moment on a clock that stands still: [`Instant::now`] is always the same instant, and an
 /// instant moved by a duration is that far from it. Arithmetic past the clock's range saturates
-/// where `std::time::Instant`'s panics.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// where `std::time::Instant`'s panics. Like std's, it has no `Default`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instant(Duration);
+
+/// Where [`Instant::now`] stands: the middle of the range, so an instant earlier than now is
+/// earlier (`now - d < now`, as on a clock that started long ago), not now again.
+const NOW: Duration = Duration::from_secs(u64::MAX / 2);
 
 impl Instant {
     /// The one instant the clock reads.
     pub fn now() -> Self {
-        Self(Duration::ZERO)
+        Self(NOW)
     }
 
     /// The time from `earlier` to `self`, zero when `earlier` is later.
@@ -42,7 +46,7 @@ impl Instant {
         self.0.checked_add(duration).map(Self)
     }
 
-    /// `self` moved `duration` earlier, `None` before the clock's start.
+    /// `self` moved `duration` earlier, `None` past the clock's range.
     pub fn checked_sub(&self, duration: Duration) -> Option<Instant> {
         self.0.checked_sub(duration).map(Self)
     }
@@ -93,6 +97,9 @@ pub struct SystemTime(Duration);
 pub const UNIX_EPOCH: SystemTime = SystemTime(Duration::ZERO);
 
 impl SystemTime {
+    /// 1970-01-01 00:00:00 UTC, as `std::time::SystemTime::UNIX_EPOCH`.
+    pub const UNIX_EPOCH: SystemTime = UNIX_EPOCH;
+
     /// The Unix epoch, the time the clock reads.
     pub fn now() -> Self {
         UNIX_EPOCH
@@ -127,11 +134,23 @@ impl Add<Duration> for SystemTime {
     }
 }
 
+impl AddAssign<Duration> for SystemTime {
+    fn add_assign(&mut self, duration: Duration) {
+        *self = *self + duration;
+    }
+}
+
 impl Sub<Duration> for SystemTime {
     type Output = SystemTime;
 
     fn sub(self, duration: Duration) -> SystemTime {
         Self(self.0.saturating_sub(duration))
+    }
+}
+
+impl SubAssign<Duration> for SystemTime {
+    fn sub_assign(&mut self, duration: Duration) {
+        *self = *self - duration;
     }
 }
 
