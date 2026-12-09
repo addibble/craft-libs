@@ -413,7 +413,7 @@ fn prune_instance_logs(dir: &Path, names: LogNames, protected: Option<&Path>) {
     let own = std::process::id();
     for entry in entries.flatten() {
         if entry.file_name().to_str().is_some_and(|n| names.is_retired_log(n)) {
-            let modified = entry.metadata().and_then(|m| m.modified()).unwrap_or(web_time::UNIX_EPOCH);
+            let modified = entry.metadata().and_then(|m| m.modified()).unwrap_or(craft_host::time::UNIX_EPOCH);
             retired.push((modified, entry.path()));
             continue;
         }
