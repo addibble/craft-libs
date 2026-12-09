@@ -10,7 +10,12 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The JSON Schema of the path model's types (a file form's schema), for an app that describes its document.
+schemars = ["dep:schemars", "kurbo/schemars"]
+
 [dependencies]
+schemars = { version = "0.8", optional = true }
 kurbo = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
 
