@@ -351,7 +351,7 @@ fn attaching_to_an_unusable_directory_reports_an_error_and_keeps_logging() {
 fn timestamps_far_past_year_9999_keep_their_full_year() {
     use std::time::Duration;
     // `u64::MAX / 2` seconds is `i64::MAX` seconds.
-    let at = |secs: u64| web_time::UNIX_EPOCH.checked_add(Duration::from_secs(secs)).expect("representable on this target");
+    let at = |secs: u64| craft_host::time::UNIX_EPOCH.checked_add(Duration::from_secs(secs)).expect("representable on this target");
     assert_eq!(timestamp(at(u64::MAX / 2)), "292277026596-12-04T15:30:07.000Z");
     assert_eq!(timestamp(at(10_000_000_000_000)), "318857-05-20T17:46:40.000Z");
 }
