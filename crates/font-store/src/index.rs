@@ -136,6 +136,11 @@ pub struct FontFile {
     /// PostScript names: the face's and, for a variable font, each named instance's.
     #[serde(default)]
     pub postscript: Vec<String>,
+    /// Format 1.3: the face's own style names, as its name table gives them (its typographic
+    /// subfamily, else its subfamily) and, for a variable font, each named instance's. Empty when
+    /// the font gives none, and in an older index.
+    #[serde(default)]
+    pub names: Vec<String>,
     /// Format 1.2: a variable font's named instances, in font order; empty for a static font.
     #[serde(default)]
     pub instances: Vec<Instance>,
@@ -187,6 +192,11 @@ fn normal_width() -> f32 {
 }
 
 impl FontFile {
+    /// Whether one of the file's own style `names` is `squashed` (see [`squash`]).
+    fn has_name(&self, squashed: &str) -> bool {
+        self.names.iter().any(|n| n.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).eq(squashed.chars()))
+    }
+
     /// The file's name, the last part of its path.
     pub fn file_name(&self) -> &str {
         self.path.rsplit('/').next().unwrap_or(&self.path)
@@ -350,7 +360,7 @@ impl Family {
     }
 
     /// The file with exactly this style: a style name (`Bold Italic`, `SemiBold`, `Regular`), a
-    /// CSS weight (`700`), or the part of a PostScript name after its `-` (`BoldItalic`,
+    /// CSS weight (`700`), a name supplied by the file (such as `Weight 450`), or the part of a PostScript name after its `-` (`BoldItalic`,
     /// `CondensedBold`). If several files share a suffix, one must have a unique matching
     /// instance name, first as spelled, then ignoring case, spaces and punctuation.
     /// A variable font has every weight its `wght` axis reaches. A static file
@@ -358,7 +368,16 @@ impl Family {
     /// the style as a named instance, spelled as given.
     pub fn face(&self, style: &str) -> Result<&FontFile, Unavailable> {
         let no_style = || Unavailable::NoStyle { family: self.family.clone(), style: style.to_string() };
-        if let Some((weight, italic)) = parse_style(style) {
+        let wanted = squash(style);
+        let parsed = parse_style(style);
+        if !wanted.is_empty() {
+            let spelled = |f: &FontFile| parsed.is_some_and(|(w, i)| f.weight == w && f.is_italic() == i);
+            let own = self.files.iter().filter(|f| !f.is_variable() && f.has_normal_width() && f.has_name(&wanted)).min_by_key(|f| !spelled(f));
+            if let Some(f) = own {
+                return Ok(f);
+            }
+        }
+        if let Some((weight, italic)) = parsed {
             let found: Vec<&FontFile> = self.files.iter().filter(|f| f.has_weight(weight, italic) && f.has_normal_width()).collect();
             let exact = found.iter().find(|f| !f.is_variable() && f.weight == weight && f.is_italic() == italic && f.width == 100.0);
             if let Some(f) = exact.or(found.first()) {
@@ -369,9 +388,16 @@ impl Family {
         if style.trim().is_empty() {
             return Err(no_style());
         }
-        let wanted = squash(style);
-        let mut files: Vec<_> =
-            self.files.iter().filter(|f| !wanted.is_empty() && f.postscript.iter().any(|p| p.split_once('-').is_some_and(|(_, s)| squash(s) == wanted))).collect();
+        if !wanted.is_empty()
+            && let Some(file) = self.files.iter().find(|f| f.has_name(&wanted))
+        {
+            return Ok(file);
+        }
+        let mut files: Vec<_> = self
+            .files
+            .iter()
+            .filter(|f| !wanted.is_empty() && f.postscript.iter().any(|p| p.split_once('-').is_some_and(|(_, s)| squash(s) == wanted)))
+            .collect();
         if files.is_empty() {
             files.extend(self.files.iter().filter(|f| f.instances.iter().any(|i| i.name == style)));
         } else if files.len() > 1 {

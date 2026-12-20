@@ -11,6 +11,8 @@ use crate::index::{
 
 pub(crate) const MAX_STR: usize = 1024;
 const MAX_LIST: usize = 4096;
+/// The most style names a file lists (format 1.3).
+const MAX_NAMES: usize = 256;
 /// The most characters a file's own `sample_text` has.
 const MAX_SAMPLE_CHARS: usize = 60;
 const MAX_FAMILIES: usize = 50_000;
@@ -637,6 +639,15 @@ fn check_family(fam: &mut Family, ctx: &Ctx<'_>) -> Result<(), IndexError> {
             let in_range = |a: &crate::index::Axis| i.coordinates.get(&a.tag).is_some_and(|c| c.is_finite() && (a.min..=a.max).contains(c));
             if !f.axes.iter().all(in_range) {
                 return invalid(format!("`{}` has an instance outside its axes' ranges", short(&f.path)));
+            }
+        }
+        if f.names.len() > MAX_NAMES {
+            return invalid(format!("`{}` has more than {MAX_NAMES} style names", short(&f.path)));
+        }
+        for n in &f.names {
+            check_str("style name", n)?;
+            if n.is_empty() {
+                return invalid(format!("`{}` has an empty style name", short(&f.path)));
             }
         }
         for ps in &f.postscript {
